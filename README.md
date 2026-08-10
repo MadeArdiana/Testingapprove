@@ -1,59 +1,202 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Sistem Persetujuan Pembukaan Akses Aplikasi
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplikasi web (Laravel 12) untuk mengelola **pengajuan pembukaan akses aplikasi** dengan alur persetujuan berjenjang: pemohon (**User**) mengajukan akses, lalu disetujui oleh **Atasan**, dan disetujui final oleh **Direktur**. Dilengkapi manajemen aplikasi/sub-aplikasi oleh **Admin**, pengaturan **kop surat**, serta dokumen **PDF** resmi dengan barcode tanda tangan hasil persetujuan.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Persyaratan Sistem (sebelum dijalankan)
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+| Kebutuhan | Versi / Keterangan |
+|---|---|
+| PHP | **8.2** (disarankan pakai XAMPP: `C:\xampp\php`) |
+| MySQL | **8.0** (bukan MariaDB XAMPP; contoh koneksi `127.0.0.1:3306`) |
+| Composer | 2.x |
+| Node.js + npm | optional, hanya untuk build aset frontend (Vite) |
+| Ekstensi PHP | `gd`, `fileinfo`, `pdo_mysql`, `mbstring`, `openssl`, `tokenizer`, `xml` |
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+> **PENTING — Ekstensi GD.** Dokumen PDF (dompdf) mewajibkan ekstensi **GD** untuk menyisipkan gambar (barcode tanda tangan & logo). Tanpa GD, generate PDF error *"The PHP GD extension is required"*. Aktifkan di `php.ini`:
+> ```ini
+> extension=gd
+> ```
 
-## Learning Laravel
+---
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+## Instalasi / Setup
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+1. **Kloning & masuk folder**
+   ```bash
+   git clone <url-repo> approve && cd approve
+   ```
 
-## Laravel Sponsors
+2. **Install dependensi PHP**
+   ```bash
+   composer install
+   ```
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+3. **Buat file `.env`** (salin dari contoh) lalu atur kredensial database
+   ```bash
+   cp .env.example .env
+   ```
+   Sesuaikan di `.env`:
+   ```ini
+   DB_CONNECTION=mysql
+   DB_HOST=127.0.0.1
+   DB_PORT=3306
+   DB_DATABASE=approve
+   DB_USERNAME=root
+   DB_PASSWORD=1234
+   ```
 
-### Premium Partners
+4. **Generate application key**
+   ```bash
+   php artisan key:generate
+   ```
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+5. **Migrasi + seed** (membuat tabel, 5 akun demo, contoh aplikasi, dan pengaturan kop surat)
+   ```bash
+   php artisan migrate --seed
+   ```
+   Untuk reset ruang uji:
+   ```bash
+   php artisan migrate:fresh --seed
+   ```
 
-## Contributing
+6. **Buat symlink storage** (agar logo kop surat & barcode dapat diakses web)
+   ```bash
+   php artisan storage:link
+   ```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+7. **(Opsional) Install & build aset frontend**
+   ```bash
+   npm install
+   npm run build        # atau npm run dev selama pengembangan
+   ```
 
-## Code of Conduct
+---
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Menjalankan Aplikasi
 
-## Security Vulnerabilities
+```bash
+php artisan serve
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Buka **http://127.0.0.1:8000** di browser, lalu login dengan salah satu akun demo.
 
-## License
+> Jika aset CSS/JS terlihat kuno setelah update kode, pastikan cache view/asset dibersihkan:
+> ```bash
+> php artisan view:cache
+> php artisan config:clear
+> ```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+---
+
+## Akun Demo
+
+Semua akun berpassword: **`password`**
+
+| Email | Peran | Fungsi |
+|---|---|---|
+| `admin@approve.test` | Admin | Kelola aplikasi & kop surat |
+| `direktur@approve.test` | Direktur | Persetujuan final |
+| `atasan@approve.test` | Atasan | Persetujuan tingkat atasan |
+| `atasan2@approve.test` | Atasan | Atasan kedua (uji multi-atasan) |
+| `user@approve.test` | User | Pemohon akses |
+
+---
+
+## Cara Penggunaan per Peran
+
+### 1. User (Pemohon)
+1. Login → **lengkapi profil dulu** (menu *Profil*: No. KTP/NIK, NIP, jabatan, departemen, dll). Tanpa profil lengkap, Anda dipaksa kembali ke halaman profil saat membuat pengajuan.
+2. Menu *Pengajuan* → **Buat Pengajuan**:
+   - centang sub-aplikasi yang diinginkan (dikelompokkan per aplikasi, ada tombol *pilih semua* per aplikasi);
+   - pilih **satu atau lebih Atasan** penyetuju (dari daftar ber-peran `atasan`);
+   - kirim.
+3. Pantau status di menu *Pengajuan*. Pengajuan baru berstatus **Menunggu**.
+4. Jika semua atasan & direktur menyetujui (status **Disetujui**), tombol **Lihat Dokumen PDF** tersedia → unduh dokumen resmi berisi kop surat, data pemohon, daftar menu yang disetujui, dan barcode tanda tangan para penyetuju.
+
+### 2. Atasan
+1. Halaman beranda menampilkan daftar pengajuan yang **menunggu tindakan Anda** (hanya yang berstatus `pending`).
+2. Klik pengajuan → pilih:
+   - **Setujui** → **wajib upload gambar barcode** (tanda tangan elektronik) — tanpa barcode, persetujuan ditolak sistem;
+   - **Tolak** → catatan bersifat **opsional**; menolak sepihak **membatalkan seluruh pengajuan** (*reject 1 = cancel all*).
+3. Pengajuan baru lanjut ke direktur ketika **semua** atasan yang dipilih telah menyetujui.
+
+### 3. Direktur
+1. Lihat pengajuan berstatus **Menunggu direksi** (semua atasan sudah setuju).
+2. **Setujui** (wajib upload barcode) → status **Disetujui** (final), atau **Tolak** (opsional catatan) → seluruh pengajuan batal.
+
+### 4. Admin
+- Kelola **Aplikasi & Sub-Aplikasi**: `apps/*` (tambah/edit/hapus) — data ini muncul sebagai pilihan menu pada form pengajuan.
+- Atur **Kop Surat**: menu *Kop Surat* → instansi, alamat, telepon, email, website, kota, dan **logo** (dipakai di kop dokumen PDF).
+
+---
+
+## Alur Status Pengajuan
+
+```
+pending  ──(semua atasan setuju)──►  awaiting_direksi
+   │                                      │
+   └──(ada atasan menolak)──► rejected    ├──(direktur setuju)──► approved
+                                          └──(direktur menolak)──► rejected
+```
+
+Keterangan:
+- **pending** — Menunggu persetujuan atasan
+- **awaiting_direksi** — Disetujui semua atasan, menunggu direktur
+- **approved** — Disetujui final (satu-satunya status saat dokumen PDF bisa dilihat)
+- **rejected** — Ditolak (salah satu penyetuju menolak = seluruh pengajuan batal)
+
+---
+
+## REST API (opsional)
+
+API di-prefix `api/v1` (auth token **Sanctum**). Login dulu untuk mendapatkan token:
+
+```http
+POST /api/v1/login
+Content-Type: application/json
+{ "email": "user@approve.test", "password": "password" }
+```
+
+→ respons: `{ "token": "...", "user": { ... } }`. Gunakan pada header berikut untuk endpoint lain:
+
+```
+Authorization: Bearer <token>
+Accept: application/json
+```
+
+Endpoint utama:
+
+| Method | Endpoint | Akses |
+|---|---|---|
+| POST | `/api/v1/login` | publik |
+| GET | `/api/v1/me` | auth |
+| GET / PUT | `/api/v1/profile` | auth |
+| GET / POST | `/api/v1/admin/apps`, `/api/v1/admin/apps/{app}/sub-apps` | admin |
+| GET / POST | `/api/v1/admin/kop-surat` | admin |
+| GET / POST | `/api/v1/user/pengajuans` | user |
+| GET | `/api/v1/user/pengajuans/{id}/dokumen` | user (owner) / admin |
+| GET | `/api/v1/atasan/pengajuans`, POST `/api/v1/atasan/pengajuans/{id}/approve` | atasan |
+| GET | `/api/v1/direktur/pengajuans`, POST `/api/v1/direktur/pengajuans/{id}/approve` | direktur |
+
+Dokumen endpoint jeda saat status bukan `approved` (respons 403).
+
+---
+
+## Menjalankan Pengujian
+
+```bash
+php artisan test
+```
+
+Pengujian memakai SQLite in-memory (tidak menyentuh database MySQL) dan mencakup alur multi-atasan, penolakan (catatan opsional), serta validasi **barcode wajib saat approve**.
+
+---
+
+## Catatan Penting
+
+- **Barcode wajib** saat menyetujui (baik atasan maupun direktur). Upload hanya dipakai pada tindakan *setujui*, bukan *tolak*.
+- **PDF memerlukan ekstensi GD** — lihat bagian *Persyaratan Sistem*.
+- Dokumen PDF hanya dapat diakses pada status **approved**.
+- Akses halaman dibatasi per peran via middleware **`role:`** (`bootstrap/app.php`, `EnsureRole`).

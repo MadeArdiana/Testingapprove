@@ -15,6 +15,10 @@
                         <p class="card-desc">
                             Dari: {{ $p->user->name }} ({{ $p->user->email }})
                         </p>
+                        <p class="card-desc pelapor-meta">
+                            NIP: {{ $p->user->nip ?? '—' }} &middot; Jabatan: {{ $p->user->jabatan ?? '—' }}
+                            &middot; Departemen: {{ $p->user->departemen ?? '—' }}
+                        </p>
                     </div>
                     <span class="badge badge-{{ $p->status }}">{{ $p->statusLabel() }}</span>
                 </div>
@@ -40,15 +44,21 @@
                     @endforeach
                 </ul>
 
-                <form method="POST" action="{{ route('direktur.pengajuan.approve', $p) }}">
+                <form method="POST" action="{{ route('direktur.pengajuan.approve', $p) }}" enctype="multipart/form-data">
                     @csrf
+                    <div class="field">
+                        <label for="barcode-{{ $p->id }}">Upload Barcode (wajib saat menyetujui)</label>
+                        <input type="file" id="barcode-{{ $p->id }}" name="barcode" class="file-input"
+                               accept="image/jpeg,image/png,image/webp" data-barcode-file>
+                        <small class="hint">Gambar barcode Anda (JPG/PNG/WebP, maksimal 2 MB). Tidak diperlukan saat menolak.</small>
+                    </div>
                     <div class="field">
                         <label for="catatan-{{ $p->id }}">Catatan (opsional untuk setuju, wajib untuk tolak)</label>
                         <textarea id="catatan-{{ $p->id }}" name="catatan" rows="2"></textarea>
                     </div>
                     <div class="inline-actions">
                         <button type="submit" name="action" value="approve" class="btn btn-primary">Setujui (Final)</button>
-                        <button type="submit" name="action" value="reject" class="btn btn-danger"
+                        <button type="submit" name="action" value="reject" class="btn btn-danger" data-reject-btn
                                 onclick="return confirm('Tolak pengajuan ini?');">Tolak</button>
                     </div>
                 </form>

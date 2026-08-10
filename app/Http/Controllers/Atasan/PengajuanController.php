@@ -45,7 +45,16 @@ class PengajuanController extends Controller
             return back()->with('success', 'Pengajuan ditolak.');
         }
 
-        $pengajuan->atasan()->updateExistingPivot(auth()->id(), ['approved_at' => now()]);
+        $validated = $request->validate([
+            'barcode' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ]);
+
+        $barcodePath = $request->file('barcode')->store('barcode', 'public');
+
+        $pengajuan->atasan()->updateExistingPivot(auth()->id(), [
+            'approved_at' => now(),
+            'barcode' => $barcodePath,
+        ]);
 
         if ($pengajuan->semuaAtasanSetuju()) {
             $pengajuan->update(['status' => Pengajuan::STATUS_AWAITING]);

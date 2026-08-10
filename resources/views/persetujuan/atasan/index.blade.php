@@ -13,6 +13,10 @@
                     <div>
                         <h2 class="card-title">Pengajuan #{{ $p->id }}</h2>
                         <p class="card-desc">Dari: {{ $p->user->name }} ({{ $p->user->email }}) &middot; {{ $p->created_at->format('d M Y, H:i') }}</p>
+                        <p class="card-desc pelapor-meta">
+                            NIP: {{ $p->user->nip ?? '—' }} &middot; Jabatan: {{ $p->user->jabatan ?? '—' }}
+                            &middot; Departemen: {{ $p->user->departemen ?? '—' }}
+                        </p>
                     </div>
                     <span class="badge badge-{{ $p->status }}">{{ $p->statusLabel() }}</span>
                 </div>
@@ -39,15 +43,21 @@
                 </ul>
 
                 @if ($p->status === 'pending')
-                    <form method="POST" action="{{ route('atasan.pengajuan.approve', $p) }}">
+                    <form method="POST" action="{{ route('atasan.pengajuan.approve', $p) }}" enctype="multipart/form-data">
                         @csrf
+                        <div class="field">
+                            <label for="barcode-{{ $p->id }}">Upload Barcode (wajib saat menyetujui)</label>
+                            <input type="file" id="barcode-{{ $p->id }}" name="barcode" class="file-input"
+                                   accept="image/jpeg,image/png,image/webp" data-barcode-file>
+                            <small class="hint">Gambar barcode Anda (JPG/PNG/WebP, maksimal 2 MB). Tidak diperlukan saat menolak.</small>
+                        </div>
                         <div class="field">
                             <label for="catatan-{{ $p->id }}">Catatan (opsional)</label>
                             <textarea id="catatan-{{ $p->id }}" name="catatan" rows="2"></textarea>
                         </div>
                         <div class="inline-actions">
                             <button type="submit" name="action" value="approve" class="btn btn-primary">Setujui</button>
-                            <button type="submit" name="action" value="reject" class="btn btn-danger"
+                            <button type="submit" name="action" value="reject" class="btn btn-danger" data-reject-btn
                                     onclick="return confirm('Tolak pengajuan ini?');">Tolak</button>
                         </div>
                     </form>

@@ -7,11 +7,12 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, Notifiable;
 
     /**
      * The attributes that are mass assignable.
@@ -20,7 +21,13 @@ class User extends Authenticatable
      */
     protected $fillable = [
         'name',
+        'username',
+        'nik',
         'email',
+        'phone',
+        'nip',
+        'jabatan',
+        'departemen',
         'password',
         'role',
     ];
@@ -48,7 +55,7 @@ class User extends Authenticatable
     public function pengajuansDiatasi()
     {
         return $this->belongsToMany(Pengajuan::class, 'pengajuan_atasan', 'atasan_id', 'pengajuan_id')
-            ->withPivot('approved_at', 'rejected_at', 'created_at', 'updated_at')
+            ->withPivot('approved_at', 'rejected_at', 'barcode', 'created_at', 'updated_at')
             ->withTimestamps();
     }
 

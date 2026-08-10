@@ -120,4 +120,64 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     refreshAll();
+
+    var atasanPanel = document.getElementById('atasan-panel');
+    var atasanToggle = document.getElementById('atasan-toggle');
+    var atasanStatus = document.getElementById('atasan-status');
+    var atasanCountChip = document.getElementById('atasan-count-chip');
+    var atasanChips = document.getElementById('atasan-chips');
+    var atasanChecks = Array.prototype.slice.call(document.querySelectorAll('input[name="atasan_ids[]"]'));
+
+    function escapeHtml(value) {
+        var div = document.createElement('div');
+        div.textContent = value;
+        return div.innerHTML;
+    }
+
+    function refreshAtasan() {
+        var selected = atasanChecks.filter(function (c) { return c.checked; });
+
+        if (atasanCountChip) {
+            atasanCountChip.textContent = selected.length + ' dipilih';
+            atasanCountChip.classList.toggle('is-full', selected.length === atasanChecks.length && selected.length > 0);
+        }
+
+        if (atasanStatus) {
+            atasanStatus.textContent = selected.length === 0
+                ? 'Semua atasan yang dipilih wajib menyetujui (reject satu = gagal semua).'
+                : selected.length + ' atasan dipilih:';
+        }
+
+        if (atasanChips) {
+            atasanChips.innerHTML = '';
+            selected.forEach(function (c) {
+                var name = c.getAttribute('data-name') || '';
+                var btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'atasan-chip';
+                btn.setAttribute('aria-label', 'Hapus ' + name + ' dari daftar');
+                btn.innerHTML = '<span class="chip-avatar">' + escapeHtml(name.charAt(0).toUpperCase()) + '</span>' +
+                    '<span class="chip-label">' + escapeHtml(name) + '</span>' +
+                    '<span class="chip-x" aria-hidden="true">&times;</span>';
+                btn.addEventListener('click', function () {
+                    c.checked = false;
+                    refreshAtasan();
+                });
+                atasanChips.appendChild(btn);
+            });
+        }
+    }
+
+    if (atasanToggle && atasanPanel) {
+        atasanToggle.addEventListener('click', function () {
+            var open = atasanPanel.classList.toggle('open');
+            atasanToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+    }
+
+    atasanChecks.forEach(function (c) {
+        c.addEventListener('change', refreshAtasan);
+    });
+
+    refreshAtasan();
 });

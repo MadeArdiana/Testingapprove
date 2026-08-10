@@ -6,11 +6,21 @@ use App\Models\App;
 use App\Models\Pengajuan;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ExampleTest extends TestCase
 {
     use RefreshDatabase;
+
+    private function fakePng(): UploadedFile
+    {
+        return UploadedFile::fake()->createWithContent(
+            'barcode.png',
+            base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=')
+        );
+    }
 
     public function test_root_redirects_to_login_when_guest(): void
     {
@@ -133,5 +143,90 @@ class ExampleTest extends TestCase
             ->get(route('atasan.dashboard'))
             ->assertDontSee('Pengajuan #'.$pengajuan->id)
             ->assertSee('Belum ada pengajuan untuk Anda');
+    }
+
+    public function test_atasan_approve_requires_barcode(): void
+    {
+        $user = User::factory()->create(['role' => 'user']);
+        $atasan = User::factory()->create(['role' => 'atasan']);
+
+        $pengajuan = Pengajuan::create([
+            'user_id' => $user->id,
+            'status' => Pengajuan::STATUS_PENDING,
+        ]);
+        $pengajuan->atasan()->attach($atasan->id);
+
+        $this->actingAs($atasan)
+            ->post(route('atasan.pengajuan.approve', $pengajuan), [
+                'action' => 'approve',
+            ])
+            ->assertSessionHasErrors('barcode');
+
+        $pengajuan->refresh();
+        $this->assertSame(Pengajuan::STATUS_PENDING, $pengajuan->status);
+        $this->assertNull($pengajuan->atasan()->first()->pivot->approved_at);
+    }
+
+    public function test_atasan_approve_with_barcode_moves_flow_forward(): void
+    {
+        Storage::fake('public');
+
+        $user = User::factory()->create(['role' => 'user']);
+        $atasanA = User::factory()->create(['role' => 'atasan']);
+        $atasanB = User::factory()->create(['role' => 'atasan']);
+
+        $pengajuan = Pengajuan::create([
+            'user_id' => $user->id,
+            'status' => Pengajuan::STATUS_PENDING,
+        ]);
+        $pengajuan->atasan()->attach([$atasanA->id, $atasanB->id]);
+
+        $this->actingAs($atasanA)
+            ->post(route('atasan.pengajuan.approve', $pengajuan), [
+                'action' => 'approve',
+                'barcode' => self::fakePng(),
+            ])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $pengajuan->refresh()->load('atasan');
+
+        $pivotA = $pengajuan->atasan->firstWhere('id', $atasanA->id)->pivot;
+        $this->assertNotNull($pivotA->approved_at);
+        $this->assertNotNull($pivotA->barcode);
+        Storage::disk('public')->assertExists($pivotA->barcode);
+
+        $this->assertSame(Pengajuan::STATUS_PENDING, $pengajuan->status);
+        $this->assertNull($pengajuan->atasan->firstWhere('id', $atasanB->id)->pivot->approved_at);
+    }
+
+    public function test_all_atasan_approve_sets_awaiting_direksi(): void
+    {
+        Storage::fake('public');
+
+        $user = User::factory()->create(['role' => 'user']);
+        $atasanA = User::factory()->create(['role' => 'atasan']);
+        $atasanB = User::factory()->create(['role' => 'atasan']);
+
+        $pengajuan = Pengajuan::create([
+            'user_id' => $user->id,
+            'status' => Pengajuan::STATUS_PENDING,
+        ]);
+        $pengajuan->atasan()->attach([$atasanA->id, $atasanB->id]);
+
+        $this->actingAs($atasanA)
+            ->post(route('atasan.pengajuan.approve', $pengajuan), [
+                'action' => 'approve',
+                'barcode' => self::fakePng(),
+            ]);
+
+        $this->actingAs($atasanB)
+            ->post(route('atasan.pengajuan.approve', $pengajuan), [
+                'action' => 'approve',
+                'barcode' => self::fakePng(),
+            ]);
+
+        $pengajuan->refresh();
+        $this->assertSame(Pengajuan::STATUS_AWAITING, $pengajuan->status);
     }
 }

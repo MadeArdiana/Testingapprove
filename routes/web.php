@@ -1,9 +1,12 @@
 <?php
 
 use App\Http\Controllers\Admin\AppController as AdminAppController;
+use App\Http\Controllers\Admin\KopSuratController;
 use App\Http\Controllers\Atasan\PengajuanController as AtasanPengajuanController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Direktur\PengajuanController as DirekturPengajuanController;
+use App\Http\Controllers\DokumenController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\User\PengajuanController as UserPengajuanController;
 use Illuminate\Support\Facades\Route;
 
@@ -19,6 +22,12 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/profil', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::post('/profil', [ProfileController::class, 'update'])->name('profile.update');
+    Route::get('/dokumen/pengajuan/{pengajuan}', [DokumenController::class, 'show'])->name('pengajuan.dokumen');
+});
 
 Route::middleware(['auth', 'role:user'])->prefix('user')->name('user.')->group(function () {
     Route::get('/dashboard', [UserPengajuanController::class, 'index'])->name('dashboard');
@@ -39,6 +48,8 @@ Route::middleware(['auth', 'role:direktur'])->prefix('direktur')->name('direktur
 
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [AdminAppController::class, 'index'])->name('dashboard');
+    Route::get('/kop-surat', [KopSuratController::class, 'edit'])->name('kopsurat.edit');
+    Route::post('/kop-surat', [KopSuratController::class, 'update'])->name('kopsurat.update');
     Route::resource('apps', AdminAppController::class)->except(['show']);
     Route::post('/apps/{app}/sub-apps', [AdminAppController::class, 'storeSubApp'])->name('apps.subapps.store');
     Route::delete('/sub-apps/{subApp}', [AdminAppController::class, 'destroySubApp'])->name('subapps.destroy');

@@ -34,9 +34,17 @@ class PengajuanController extends Controller
             return redirect()->back()->with('success', 'Pengajuan ditolak.');
         }
 
+        $validated = $request->validate([
+            'barcode' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ]);
+
+        $barcodePath = $request->file('barcode')->store('barcode', 'public');
+
         $pengajuan->update([
             'status' => Pengajuan::STATUS_APPROVED,
             'approved_direksi_at' => now(),
+            'direktur_id' => auth()->id(),
+            'direktur_barcode' => $barcodePath,
         ]);
 
         return redirect()->back()->with('success', 'Pengajuan disetujui oleh direktur (final).');

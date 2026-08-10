@@ -23,6 +23,18 @@ class PengajuanController extends Controller
 
     public function create()
     {
+        $user = auth()->user();
+
+        $requiredProfile = ['username', 'nik', 'nip', 'jabatan', 'departemen', 'phone'];
+        $incomplete = collect($requiredProfile)->filter(fn (string $field) => blank($user->{$field}));
+
+        if ($incomplete->isNotEmpty()) {
+            return redirect()->route('profile.edit')->with(
+                'warning',
+                'Lengkapi profil dahulu (username, NIK, NIP, jabatan, departemen, dan no. HP) sebelum membuat pengajuan.'
+            );
+        }
+
         $apps = App::with('subApps')->orderBy('name')->get();
         $atasanList = User::where('role', 'atasan')->orderBy('name')->get();
 

@@ -15,9 +15,11 @@ class Pengajuan extends Model
 
     protected $fillable = [
         'user_id',
+        'direktur_id',
         'status',
         'catatan',
         'approved_direksi_at',
+        'direktur_barcode',
     ];
 
     protected function casts(): array
@@ -40,11 +42,17 @@ class Pengajuan extends Model
         return $this->belongsTo(User::class, 'user_id');
     }
 
+    public function direktur(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'direktur_id');
+    }
+
     public function atasan(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'pengajuan_atasan', 'pengajuan_id', 'atasan_id')
-            ->withPivot('approved_at', 'rejected_at', 'created_at', 'updated_at')
-            ->withTimestamps();
+            ->withPivot('approved_at', 'rejected_at', 'barcode', 'created_at', 'updated_at')
+            ->withTimestamps()
+            ->withCasts(['pivot.approved_at' => 'datetime', 'pivot.rejected_at' => 'datetime']);
     }
 
     public function subApps(): BelongsToMany
